@@ -1,0 +1,1595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FORGE — AI App Generator</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  /* ─── RESET & VARIABLES ─── */
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg-base: #06060f;
+    --bg-surface: #0a0a1a;
+    --bg-card: #0f0f1e;
+    --bg-card-hover: #15152e;
+    --accent: #7c3aed;
+    --accent-hover: #9f67ff;
+    --accent-blue: #4f8ef7;
+    --accent-cyan: #22d3ee;
+    --accent-pink: #ec4899;
+    --accent-amber: #f59e0b;
+    --text-primary: #f0f0ff;
+    --text-muted: #7070a0;
+    --text-dim: rgba(112,112,160,0.5);
+    --border: rgba(255,255,255,0.07);
+    --border-light: rgba(255,255,255,0.15);
+    --success: #10b981;
+    --error: #ef4444;
+    --r-sm: 8px;
+    --r-md: 14px;
+    --r-lg: 20px;
+    --r-xl: 28px;
+    --nav-height: 64px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  }
+
+  html { scroll-behavior: smooth; font-size: 16px; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg-base);
+    color: var(--text-primary);
+    min-height: 100vh;
+    overflow-x: hidden;
+    cursor: default;
+  }
+
+  /* Custom Cursor Glow */
+  .cursor-glow {
+    position: fixed; width: 400px; height: 400px;
+    background: radial-gradient(circle, rgba(124,58,237,0.15) 0%, transparent 60%);
+    border-radius: 50%; pointer-events: none; z-index: 9999;
+    transform: translate(-50%, -50%); transition: width 0.3s, height 0.3s;
+    mix-blend-mode: screen;
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: var(--bg-base); }
+  ::-webkit-scrollbar-thumb { background: rgba(124,58,237,0.4); border-radius: 99px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(124,58,237,0.6); }
+
+  /* Selection */
+  ::selection { background: rgba(124,58,237,0.3); color: white; }
+
+  /* Noise Overlay */
+  body::before {
+    content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 9000; opacity: 0.025;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+  }
+
+  /* Utility Classes */
+  .gradient-text {
+    background: linear-gradient(135deg, #c084fc 0%, #818cf8 40%, #38bdf8 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    background-size: 200% auto; animation: textShimmer 4s linear infinite;
+  }
+  @keyframes textShimmer { to { background-position: 200% center; } }
+  
+  .glass {
+    background: rgba(15,15,30,0.7); backdrop-filter: blur(20px);
+    border: 1px solid var(--border); border-radius: var(--r-xl);
+  }
+
+  /* ─── NAVBAR ─── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 1000; height: var(--nav-height);
+    display: flex; align-items: center; justify-content: space-between; padding: 0 40px;
+    background: rgba(6,6,15,0.4); backdrop-filter: blur(10px) saturate(180%);
+    border-bottom: 1px solid transparent; transition: all 0.3s ease;
+  }
+  nav.scrolled {
+    background: rgba(6,6,15,0.85); backdrop-filter: blur(24px) saturate(180%);
+    border-bottom: 1px solid var(--border); box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+  }
+
+  .nav-logo {
+    display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 800; letter-spacing: -0.5px; cursor: pointer;
+  }
+  .logo-icon {
+    width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(135deg, #7c3aed, #4f8ef7);
+    display: flex; align-items: center; justify-content: center; font-size: 16px; box-shadow: 0 0 20px rgba(124,58,237,0.5);
+  }
+
+  .nav-links { display: flex; align-items: center; gap: 4px; list-style: none; }
+  .nav-links a {
+    color: var(--text-muted); text-decoration: none; padding: 8px 16px; border-radius: var(--r-sm);
+    font-size: 14px; font-weight: 500; transition: all 0.2s; position: relative;
+  }
+  .nav-links a:hover, .nav-links a.active { color: var(--text-primary); background: rgba(255,255,255,0.05); }
+  
+  .nav-right { display: flex; align-items: center; gap: 12px; }
+  
+  .btn-ghost {
+    background: none; border: none; color: var(--text-muted); padding: 8px 16px; border-radius: var(--r-sm);
+    font-size: 14px; font-weight: 500; cursor: pointer; font-family: 'Inter', sans-serif; transition: all 0.2s;
+  }
+  .btn-ghost:hover { color: var(--text-primary); background: rgba(255,255,255,0.05); }
+  
+  .btn-primary {
+    background: linear-gradient(135deg, #7c3aed, #4f8ef7); border: none; color: white;
+    padding: 9px 20px; border-radius: var(--r-sm); font-size: 14px; font-weight: 600; cursor: pointer;
+    font-family: 'Inter', sans-serif; display: flex; align-items: center; gap: 8px;
+    box-shadow: 0 0 24px rgba(124,58,237,0.4); transition: all 0.25s; position: relative; overflow: hidden;
+  }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 0 36px rgba(124,58,237,0.6); }
+  .btn-primary:active { transform: translateY(0); }
+  .btn-primary::after {
+    content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+    transform: translateX(-100%); transition: 0.5s;
+  }
+  .btn-primary:hover::after { transform: translateX(100%); }
+
+  .hamburger { display: none; background: none; border: none; color: var(--text-primary); font-size: 24px; cursor: pointer; }
+
+  /* ─── MODALS ─── */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(10px);
+    z-index: 2000; display: flex; align-items: center; justify-content: center;
+    opacity: 0; pointer-events: none; transition: opacity 0.3s;
+  }
+  .modal-overlay.active { opacity: 1; pointer-events: all; }
+  
+  .modal-card {
+    background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--r-xl);
+    width: 100%; max-width: 440px; padding: 32px; box-shadow: 0 40px 100px rgba(0,0,0,0.8);
+    transform: translateY(20px) scale(0.95); transition: all 0.3s cubic-bezier(0.34,1.56,0.64,1);
+    position: relative; overflow: hidden;
+  }
+  .modal-overlay.active .modal-card { transform: translateY(0) scale(1); }
+  
+  .modal-close {
+    position: absolute; top: 20px; right: 20px; background: rgba(255,255,255,0.05); border: none;
+    width: 32px; height: 32px; border-radius: 50%; color: var(--text-muted); cursor: pointer;
+    display: flex; align-items: center; justify-content: center; font-size: 18px; transition: 0.2s;
+  }
+  .modal-close:hover { background: rgba(255,255,255,0.1); color: white; }
+
+  /* Auth Forms */
+  .form-group { margin-bottom: 20px; text-align: left; }
+  .form-label { display: block; font-size: 13px; font-weight: 500; color: var(--text-muted); margin-bottom: 8px; }
+  .form-input {
+    width: 100%; background: rgba(255,255,255,0.03); border: 1px solid var(--border);
+    border-radius: var(--r-sm); padding: 12px 16px; color: white; font-family: 'Inter', sans-serif;
+    font-size: 15px; transition: 0.2s; outline: none;
+  }
+  .form-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(124,58,237,0.15); }
+  .form-input.error { border-color: var(--error); }
+  .form-error { font-size: 12px; color: var(--error); margin-top: 6px; display: none; }
+  .form-input.error + .form-error { display: block; }
+  
+  .auth-tabs { display: flex; border-bottom: 1px solid var(--border); margin-bottom: 24px; }
+  .auth-tab {
+    flex: 1; text-align: center; padding: 12px; cursor: pointer; font-size: 14px; font-weight: 500;
+    color: var(--text-muted); border-bottom: 2px solid transparent; transition: 0.2s;
+  }
+  .auth-tab.active { color: white; border-bottom-color: var(--accent); }
+
+  .social-btn {
+    width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px;
+    background: rgba(255,255,255,0.05); border: 1px solid var(--border); border-radius: var(--r-sm);
+    padding: 12px; font-size: 14px; font-weight: 500; cursor: pointer; color: white; transition: 0.2s;
+  }
+  .social-btn:hover { background: rgba(255,255,255,0.1); transform: translateY(-1px); }
+
+  /* ─── HERO SECTION ─── */
+  .hero {
+    min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 120px 24px 80px; position: relative; text-align: center;
+  }
+  .orb { position: absolute; border-radius: 50%; filter: blur(100px); pointer-events: none; transition: transform 0.1s ease-out; }
+  .orb-1 { width: 700px; height: 700px; background: radial-gradient(circle, rgba(124,58,237,0.22) 0%, transparent 70%); top: -200px; left: -200px; }
+  .orb-2 { width: 600px; height: 600px; background: radial-gradient(circle, rgba(79,142,247,0.18) 0%, transparent 70%); bottom: -100px; right: -150px; }
+  .orb-3 { width: 400px; height: 400px; background: radial-gradient(circle, rgba(236,72,153,0.12) 0%, transparent 70%); top: 40%; left: 50%; transform: translate(-50%,-50%); }
+
+  .grid-bg {
+    position: absolute; inset: 0; pointer-events: none;
+    background-image: linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+    background-size: 60px 60px; mask-image: radial-gradient(ellipse 80% 60% at 50% 50%, black, transparent);
+  }
+
+  .hero-badge {
+    display: inline-flex; align-items: center; gap: 8px; background: rgba(124,58,237,0.12);
+    border: 1px solid rgba(124,58,237,0.3); border-radius: 99px; padding: 6px 16px;
+    font-size: 13px; font-weight: 500; color: #a78bfa; margin-bottom: 32px;
+  }
+  .badge-dot { width: 7px; height: 7px; border-radius: 50%; background: #7c3aed; box-shadow: 0 0 8px #7c3aed; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.6; transform: scale(0.85); } }
+
+  .hero-title { font-size: clamp(40px, 7vw, 88px); font-weight: 800; line-height: 1.05; letter-spacing: -3px; margin-bottom: 24px; }
+  .hero-sub { font-size: clamp(16px, 2vw, 18px); color: var(--text-muted); max-width: 600px; line-height: 1.7; margin-bottom: 48px; z-index: 10; }
+
+  .prompt-wrapper { width: 100%; max-width: 760px; position: relative; margin-bottom: 20px; z-index: 20; }
+  .prompt-box {
+    width: 100%; background: rgba(15,15,30,0.9); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: var(--r-xl); padding: 24px 24px 80px; backdrop-filter: blur(20px);
+    transition: all 0.3s; outline: none; resize: none; font-family: 'Inter', sans-serif;
+    font-size: 16px; color: var(--text-primary); line-height: 1.7; min-height: 160px; overflow-y: hidden;
+  }
+  .prompt-box:focus { border-color: rgba(124,58,237,0.5); box-shadow: 0 0 0 4px rgba(124,58,237,0.08), 0 0 60px rgba(124,58,237,0.15); }
+  
+  .prompt-footer { position: absolute; bottom: 16px; left: 16px; right: 16px; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+  .prompt-tags { display: flex; gap: 8px; flex-wrap: wrap; flex: 1; }
+  .prompt-tag {
+    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); border-radius: 99px;
+    padding: 6px 12px; font-size: 12px; font-weight: 500; color: var(--text-muted); cursor: pointer; transition: 0.2s; white-space: nowrap;
+  }
+  .prompt-tag:hover { background: rgba(124,58,237,0.12); border-color: rgba(124,58,237,0.3); color: #a78bfa; }
+
+  .char-count { font-size: 11px; color: var(--text-muted); position: absolute; right: 24px; top: 24px; transition: color 0.3s; }
+  .char-count.warning { color: var(--accent-amber); }
+  .char-count.error { color: var(--error); }
+  
+  .ai-typing-indicator {
+    position: absolute; left: 24px; top: 24px; font-size: 12px; color: var(--accent);
+    display: none; align-items: center; gap: 6px; font-weight: 500;
+  }
+  .ai-typing-indicator.active { display: flex; }
+  .mini-spinner { width: 12px; height: 12px; border: 2px solid rgba(124,58,237,0.3); border-top-color: var(--accent); border-radius: 50%; animation: spin 1s linear infinite; }
+
+  .framework-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center; margin-bottom: 64px; }
+  .fw-label { font-size: 13px; color: var(--text-muted); }
+  .fw-pill {
+    display: flex; align-items: center; gap: 6px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 99px; padding: 6px 14px; font-size: 13px; font-weight: 500; cursor: pointer; transition: 0.2s;
+  }
+  .fw-pill:hover, .fw-pill.active { background: rgba(124,58,237,0.12); border-color: rgba(124,58,237,0.35); color: #a78bfa; }
+  
+  .stats-row { display: flex; gap: 48px; justify-content: center; flex-wrap: wrap; }
+  .stat-item { text-align: center; }
+  .stat-num { font-size: clamp(24px, 4vw, 36px); font-weight: 800; letter-spacing: -1px; background: linear-gradient(135deg, #c084fc, #818cf8); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .stat-label { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+  /* ─── TEMPLATE GALLERY ─── */
+  .section { max-width: 1200px; margin: 0 auto; padding: 120px 24px; position: relative; }
+  .section-tag {
+    display: inline-flex; align-items: center; gap: 8px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 99px; padding: 6px 16px; font-size: 13px; font-weight: 500; margin-bottom: 24px; letter-spacing: 0.5px;
+  }
+  .section-title { font-size: clamp(32px, 5vw, 48px); font-weight: 800; letter-spacing: -1.5px; margin-bottom: 20px; line-height: 1.1; }
+  .section-sub { font-size: 16px; color: var(--text-muted); line-height: 1.6; max-width: 500px; margin-bottom: 48px; }
+
+  .template-filters { display: flex; gap: 10px; margin-bottom: 40px; flex-wrap: wrap; justify-content: center; }
+  .filter-btn {
+    background: transparent; border: 1px solid var(--border); color: var(--text-muted); padding: 8px 16px;
+    border-radius: 99px; font-size: 14px; cursor: pointer; transition: 0.2s;
+  }
+  .filter-btn.active, .filter-btn:hover { background: rgba(124,58,237,0.1); border-color: rgba(124,58,237,0.3); color: white; }
+  
+  .masonry-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 24px; }
+  .template-card {
+    background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--r-md); padding: 16px;
+    transition: all 0.3s; cursor: pointer; overflow: hidden; position: relative; display: flex; flex-direction: column;
+  }
+  .template-card:hover { transform: translateY(-4px); border-color: rgba(124,58,237,0.3); box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+  .template-preview {
+    height: 160px; background: rgba(0,0,0,0.4); border-radius: 8px; margin-bottom: 16px; position: relative; overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.05); display: flex; align-items: center; justify-content: center;
+  }
+  .template-title { font-size: 16px; font-weight: 600; margin-bottom: 8px; }
+  .template-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; flex: 1; }
+  .template-tag { font-size: 11px; padding: 2px 8px; background: rgba(255,255,255,0.05); border-radius: 4px; color: var(--text-muted); }
+  .template-footer { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border); padding-top: 12px; }
+  .template-btn { background: rgba(124,58,237,0.1); color: #a78bfa; border: none; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; transition: 0.2s; }
+  .template-card:hover .template-btn { background: var(--accent); color: white; }
+
+  /* ─── HOW IT WORKS ─── */
+  .steps-container { display: flex; justify-content: space-between; position: relative; max-width: 900px; margin: 0 auto; }
+  .step-connector { position: absolute; top: 40px; left: 100px; right: 100px; height: 2px; background: var(--border); z-index: 1; }
+  .step-connector-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-cyan)); transition: width 1s ease; }
+  .how-step { width: 30%; position: relative; z-index: 2; text-align: center; }
+  .how-icon-wrap {
+    width: 80px; height: 80px; margin: 0 auto 20px; border-radius: 50%; background: var(--bg-surface);
+    border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 32px; transition: 0.3s;
+  }
+  .how-step.active .how-icon-wrap { border-color: var(--accent); box-shadow: 0 0 30px rgba(124,58,237,0.3); transform: scale(1.1); }
+  .how-title { font-size: 18px; font-weight: 700; margin-bottom: 12px; }
+  .how-desc { font-size: 14px; color: var(--text-muted); line-height: 1.6; }
+
+  /* ─── GENERATOR UI ─── */
+  .generator-grid { display: grid; grid-template-columns: 1fr 340px; gap: 24px; }
+  .card-header { display: flex; align-items: center; gap: 16px; padding: 24px; border-bottom: 1px solid var(--border); }
+  .card-icon { width: 40px; height: 40px; border-radius: 12px; background: rgba(255,255,255,0.05); display: flex; align-items: center; justify-content: center; font-size: 18px; }
+  .card-title { font-weight: 600; font-size: 16px; }
+  .card-sub { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+  
+  .status-badge { display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 99px; font-size: 12px; font-weight: 600; }
+  .status-badge.live { background: rgba(16,185,129,0.1); color: var(--success); }
+  .status-badge-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .live .status-badge-dot { animation: pulse 2s infinite; }
+
+  .pipeline-area { padding: 32px; }
+  .pipeline-prompt { font-size: 14px; line-height: 1.6; color: var(--text-muted); padding: 16px; background: rgba(0,0,0,0.3); border-radius: 8px; margin-bottom: 32px; border-left: 3px solid rgba(124,58,237,0.5); }
+  
+  .steps { display: flex; flex-direction: column; gap: 0; position: relative; }
+  .steps::before { content: ''; position: absolute; left: 15px; top: 20px; bottom: 20px; width: 2px; background: rgba(255,255,255,0.05); z-index: 1; }
+  .step { display: flex; gap: 24px; padding-bottom: 32px; position: relative; z-index: 2; opacity: 0.5; transition: opacity 0.3s; }
+  .step:last-child { padding-bottom: 0; }
+  .step.done, .step.active { opacity: 1; }
+  
+  .step-dot {
+    width: 32px; height: 32px; border-radius: 50%; background: var(--bg-surface); border: 2px solid var(--border);
+    display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; flex-shrink: 0; transition: 0.3s;
+  }
+  .step.done .step-dot { background: var(--success); border-color: var(--success); color: var(--bg-base); }
+  .step.active .step-dot { border-color: var(--accent); color: var(--accent); box-shadow: 0 0 15px rgba(124,58,237,0.3); }
+  
+  .step-content { flex: 1; padding-top: 4px; }
+  .step-name { font-weight: 600; font-size: 15px; margin-bottom: 6px; }
+  .step-desc { font-size: 13px; color: var(--text-muted); }
+  .step-bar { width: 100%; height: 4px; background: rgba(255,255,255,0.05); border-radius: 2px; margin-top: 12px; overflow: hidden; }
+  .step-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-cyan)); width: 0%; transition: width 0.3s linear; }
+
+  .progress-row { padding: 24px; border-top: 1px solid var(--border); background: rgba(0,0,0,0.2); }
+  .main-progress { width: 100%; height: 8px; background: rgba(255,255,255,0.05); border-radius: 4px; overflow: hidden; position: relative; }
+  .main-fill { height: 100%; background: linear-gradient(90deg, var(--accent), #4f8ef7, var(--accent-cyan)); width: 0%; transition: width 0.3s linear; }
+  .main-fill::after { content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent); animation: progressShimmer 2s infinite; }
+  @keyframes progressShimmer { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+
+  .settings-panel { padding: 24px; }
+  .setting-group { margin-bottom: 24px; }
+  .setting-label { font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px; }
+  .model-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .model-card {
+    padding: 12px; background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 8px;
+    cursor: pointer; transition: 0.2s; position: relative;
+  }
+  .model-card:hover { background: rgba(255,255,255,0.06); }
+  .model-card.selected { border-color: rgba(124,58,237,0.5); background: rgba(124,58,237,0.1); }
+  .model-name { font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+  .model-sub { font-size: 11px; color: var(--text-muted); }
+  
+  .setting-select {
+    width: 100%; padding: 10px 12px; background: rgba(0,0,0,0.3); border: 1px solid var(--border);
+    border-radius: 8px; color: white; font-size: 14px; font-family: 'Inter', sans-serif; outline: none; appearance: none;
+  }
+  
+  .toggle-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,0.03); }
+  .toggle-info { display: flex; align-items: center; gap: 10px; }
+  .toggle-text { font-size: 14px; font-weight: 500; }
+  .toggle {
+    width: 40px; height: 22px; background: rgba(255,255,255,0.1); border-radius: 99px; position: relative;
+    cursor: pointer; transition: 0.3s; border: none;
+  }
+  .toggle::after {
+    content: ''; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px;
+    background: white; border-radius: 50%; transition: 0.3s; box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+  }
+  .toggle.on { background: var(--accent); }
+  .toggle.on::after { transform: translateX(18px); }
+
+  /* ─── LIVE PREVIEW & CODE & CHAT (Abbreviated to fit, matching previous styles + additions) ─── */
+  /* Re-use preview, code-editor, and chat-section styles from your exact HTML here */
+  .browser-mockup { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--bg-card); display: flex; flex-direction: column; }
+  .browser-bar { padding: 12px 16px; background: rgba(0,0,0,0.4); border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 16px; }
+  .browser-dots { display: flex; gap: 6px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; }
+  .dot-red { background: #ff5f56; } .dot-yellow { background: #ffbd2e; } .dot-green { background: #27c93f; }
+  .browser-url { background: rgba(0,0,0,0.5); padding: 4px 12px; border-radius: 6px; font-size: 12px; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; flex: 1; text-align: center; }
+
+  .app-preview { display: flex; height: 500px; background: #06060f; }
+  .app-sidebar { width: 220px; border-right: 1px solid rgba(255,255,255,0.05); padding: 20px 10px; background: rgba(0,0,0,0.2); }
+  .nav-item { padding: 8px 12px; border-radius: 6px; font-size: 13px; color: #7070a0; margin-bottom: 4px; cursor: pointer; transition: 0.2s; display: flex; align-items: center; gap: 10px; }
+  .nav-item:hover, .nav-item.active { background: rgba(255,255,255,0.05); color: white; }
+  .app-main { flex: 1; padding: 24px; overflow-y: auto; }
+  .metrics-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+  .metric-card-sm { background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05); border-radius: 12px; padding: 16px; }
+  .metric-value-sm { font-size: 24px; font-weight: 700; margin: 8px 0; }
+  .metric-change.up { color: #10b981; font-size: 12px; } .metric-change.down { color: #ef4444; font-size: 12px; }
+
+  /* Code Editor */
+  .code-grid { display: grid; grid-template-columns: 240px 1fr; gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+  .file-tree { background: var(--bg-card); padding: 16px 0; }
+  .file-item { padding: 4px 16px; font-size: 13px; color: var(--text-muted); cursor: pointer; display: flex; align-items: center; gap: 8px; transition: 0.2s; }
+  .file-item.folder { font-weight: 600; color: #a78bfa; margin-top: 8px; }
+  .file-item:hover, .file-item.active { background: rgba(255,255,255,0.05); color: white; }
+  .file-item.indent1 { padding-left: 32px; } .file-item.indent2 { padding-left: 48px; }
+  .code-editor { background: #0d0d1a; display: flex; flex-direction: column; }
+  .editor-tabs { display: flex; background: var(--bg-card); border-bottom: 1px solid var(--border); }
+  .editor-tab { padding: 10px 16px; font-size: 13px; color: var(--text-muted); border-right: 1px solid var(--border); cursor: pointer; display: flex; align-items: center; gap: 8px; }
+  .editor-tab.active { background: #0d0d1a; color: white; border-top: 2px solid var(--accent); }
+  .code-content { padding: 16px 0; font-family: 'JetBrains Mono', monospace; font-size: 13px; overflow-y: auto; height: 400px; line-height: 1.6; }
+  .code-line { display: flex; padding: 0 16px; transition: 0.2s; cursor: pointer; }
+  .code-line:hover { background: rgba(255,255,255,0.03); }
+  .code-line.highlighted { background: rgba(124,58,237,0.1); border-left: 2px solid var(--accent); }
+  .line-num { width: 40px; color: var(--text-dim); text-align: right; padding-right: 16px; user-select: none; }
+  .line-code { color: #e2e8f0; white-space: pre; }
+  .cm { color: #64748b; } .kw { color: #c678dd; } .fn { color: #61afef; } .str { color: #98c379; } .var { color: #e5c07b; } .type { color: #56b6c2; } .tag { color: #e06c75; } .attr { color: #d19a66; }
+
+  /* AI Chat */
+  .chat-layout { display: grid; grid-template-columns: 1fr 300px; gap: 24px; }
+  .chat-window { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; display: flex; flex-direction: column; height: 600px; }
+  .chat-header { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+  .chat-messages { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 24px; }
+  .msg { display: flex; gap: 16px; max-width: 85%; }
+  .msg.user { align-self: flex-end; flex-direction: row-reverse; }
+  .msg-avatar { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; flex-shrink: 0; }
+  .ai-msg { background: linear-gradient(135deg, rgba(124,58,237,0.2), rgba(79,142,247,0.2)); border: 1px solid rgba(124,58,237,0.3); color: #a78bfa; }
+  .user-msg { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); }
+  .msg-bubble { padding: 14px 18px; border-radius: 12px; font-size: 14px; line-height: 1.6; }
+  .msg-bubble.ai { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.05); border-top-left-radius: 2px; }
+  .msg-bubble.user { background: rgba(124,58,237,0.15); border: 1px solid rgba(124,58,237,0.3); border-top-right-radius: 2px; }
+  .chat-input-area { padding: 20px; border-top: 1px solid var(--border); }
+  .chat-input-box { display: flex; gap: 12px; background: rgba(0,0,0,0.3); border: 1px solid var(--border); border-radius: 12px; padding: 8px 8px 8px 16px; transition: 0.2s; }
+  .chat-input-box:focus-within { border-color: rgba(124,58,237,0.5); box-shadow: 0 0 0 3px rgba(124,58,237,0.1); }
+  .chat-input { flex: 1; background: transparent; border: none; color: white; font-family: inherit; font-size: 14px; resize: none; outline: none; padding: 8px 0; }
+
+  /* Command Palette */
+  .palette-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); backdrop-filter: blur(8px); z-index: 3000; display: none; align-items: flex-start; justify-content: center; padding-top: 10vh; }
+  .palette-overlay.active { display: flex; }
+  .palette-box { width: 100%; max-width: 600px; background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--r-md); box-shadow: 0 20px 40px rgba(0,0,0,0.5); overflow: hidden; }
+  .palette-input { width: 100%; padding: 20px; background: transparent; border: none; border-bottom: 1px solid var(--border); font-size: 18px; color: white; outline: none; }
+  .palette-results { max-height: 300px; overflow-y: auto; }
+  .palette-item { padding: 12px 20px; display: flex; align-items: center; gap: 12px; cursor: pointer; transition: 0.1s; border-left: 2px solid transparent; }
+  .palette-item.active, .palette-item:hover { background: rgba(255,255,255,0.05); border-left-color: var(--accent); }
+  .palette-kbd { margin-left: auto; font-size: 12px; background: rgba(255,255,255,0.1); padding: 2px 6px; border-radius: 4px; }
+
+  /* Toasts */
+  .toast-container { position: fixed; bottom: 24px; right: 24px; z-index: 5000; display: flex; flex-direction: column; gap: 10px; }
+  .toast { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; display: flex; gap: 12px; align-items: flex-start; box-shadow: 0 10px 30px rgba(0,0,0,0.5); transform: translateX(120%); transition: 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); position: relative; overflow: hidden; min-width: 300px; }
+  .toast.show { transform: translateX(0); }
+  .toast-icon { font-size: 20px; }
+  .toast-title { font-weight: 600; font-size: 14px; margin-bottom: 4px; }
+  .toast-sub { font-size: 13px; color: var(--text-muted); }
+  .toast-progress { position: absolute; bottom: 0; left: 0; height: 3px; background: var(--accent); width: 100%; }
+
+  /* Responsive Rules */
+  @media (max-width: 1024px) {
+    .generator-grid, .chat-layout, .deploy-grid { grid-template-columns: 1fr; }
+    .steps-container { flex-direction: column; gap: 40px; }
+    .step-connector { display: none; }
+    .how-step { width: 100%; }
+    .code-grid { grid-template-columns: 1fr; }
+    .file-tree { display: none; } /* Hide file tree on tablet, rely on tabs */
+  }
+
+  @media (max-width: 640px) {
+    .hero-title { font-size: 32px; }
+    nav { padding: 0 20px; }
+    .nav-links, .nav-right { display: none; }
+    .hamburger { display: block; }
+    .section { padding: 80px 16px; }
+    .stats-row { gap: 20px; }
+    .app-sidebar { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="cursor-glow" id="cursorGlow"></div>
+<!-- ─── NAVBAR ─── -->
+<nav id="navbar">
+  <div class="nav-logo" onclick="window.scrollTo(0,0)">
+    <div class="logo-icon">⬡</div> FORGE
+  </div>
+  <ul class="nav-links">
+    <li><a href="#hero">Generator</a></li>
+    <li><a href="#templates">Templates</a></li>
+    <li><a href="#preview">Preview</a></li>
+    <li><a href="#chat">AI Assistant</a></li>
+    <li><a href="#pricing">Pricing</a></li>
+  </ul>
+  <div class="nav-right">
+    <button class="btn-ghost" onclick="document.getElementById('authModal').classList.add('active')">Sign In</button>
+    <button class="btn-primary" onclick="document.getElementById('promptBox').focus()">Start Building <span>→</span></button>
+  </div>
+  <button class="hamburger">☰</button>
+</nav>
+
+<!-- ─── AUTH MODAL ─── -->
+<div class="modal-overlay" id="authModal">
+  <div class="modal-card">
+    <button class="modal-close" onclick="document.getElementById('authModal').classList.remove('active')">×</button>
+    <div style="text-align: center; margin-bottom: 24px;">
+      <div class="logo-icon" style="margin: 0 auto 16px;">⬡</div>
+      <h3 style="font-size: 24px; font-weight: 700; margin-bottom: 8px;">Welcome to Forge</h3>
+      <p style="color: var(--text-muted); font-size: 14px;">Sign in to save your generated apps.</p>
+    </div>
+    
+    <div class="auth-tabs">
+      <div class="auth-tab active" onclick="switchAuthTab(this)">Sign In</div>
+      <div class="auth-tab" onclick="switchAuthTab(this)">Create Account</div>
+    </div>
+    
+    <form id="authForm" onsubmit="handleAuth(event)">
+      <div class="form-group">
+        <label class="form-label">Email Address</label>
+        <input type="email" class="form-input" id="authEmail" placeholder="you@example.com" required>
+        <div class="form-error">Please enter a valid email.</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input type="password" class="form-input" id="authPassword" placeholder="••••••••" required>
+        <div class="form-error">Password must be at least 8 characters.</div>
+      </div>
+      <button type="submit" class="btn-primary" style="width: 100%; justify-content: center; margin-top: 24px; margin-bottom: 16px;">Continue</button>
+      
+      <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 16px;">
+        <div style="flex: 1; height: 1px; background: var(--border);"></div>
+        <span style="font-size: 12px; color: var(--text-muted);">OR</span>
+        <div style="flex: 1; height: 1px; background: var(--border);"></div>
+      </div>
+      
+      <button type="button" class="social-btn" onclick="handleGoogleAuth()">
+        <svg width="18" height="18" viewBox="0 0 24 24"><path fill="currentColor" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="currentColor" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="currentColor" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="currentColor" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+        Continue with Google
+      </button>
+    </form>
+  </div>
+</div>
+
+<!-- ─── HERO SECTION ─── -->
+<section class="hero" id="hero">
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+  <div class="grid-bg"></div>
+
+  <div class="hero-badge animate-in">
+    <div class="badge-dot"></div>
+    Powered by GPT-4o + Claude 3.5 Sonnet
+  </div>
+
+  <h1 class="hero-title animate-in" style="animation-delay: 100ms;">
+    Build Full-Stack Apps<br>
+    <span class="gradient-text">with One Prompt.</span>
+  </h1>
+
+  <p class="hero-sub animate-in" style="animation-delay: 200ms;">
+    Describe your vision in plain English. Forge generates production-ready code, handles architecture, deployment and scales with you — in seconds.
+  </p>
+
+  <div class="prompt-wrapper animate-in" style="animation-delay: 300ms;">
+    <textarea class="prompt-box" id="promptBox" placeholder="" maxlength="500" oninput="updateCharCount()"></textarea>
+    <div class="char-count" id="charCount">0/500</div>
+    <div class="ai-typing-indicator" id="aiTypingIndicator"><div class="mini-spinner"></div> AI analyzing prompt...</div>
+    <div class="prompt-footer">
+      <div class="prompt-tags">
+        <span class="prompt-tag" onclick="fillPrompt('⚡ SaaS Dashboard')">⚡ SaaS Dashboard</span>
+        <span class="prompt-tag" onclick="fillPrompt('🛒 E-Commerce')">🛒 E-Commerce</span>
+        <span class="prompt-tag" onclick="fillPrompt('💬 AI Chatbot')">💬 AI Chatbot</span>
+      </div>
+      <button class="btn-primary" id="generateBtn" onclick="startGeneration()">
+        <span>✦</span> Generate App
+      </button>
+    </div>
+  </div>
+
+  <div class="framework-row animate-in" style="animation-delay: 400ms;" id="frameworkRow">
+    <span class="fw-label">Built for:</span>
+    <div class="fw-pill active" onclick="setFramework(this, 'next')"><span>▲</span> Next.js</div>
+    <div class="fw-pill" onclick="setFramework(this, 'vue')"><span>⬡</span> Vue 3</div>
+    <div class="fw-pill" onclick="setFramework(this, 'rn')"><span>⚛</span> React Native</div>
+    <div class="fw-pill" onclick="setFramework(this, 'flutter')"><span>🐦</span> Flutter</div>
+  </div>
+
+  <div class="stats-row animate-in" style="animation-delay: 500ms;">
+    <div class="stat-item">
+      <div class="stat-num" data-target="3200000">0</div>
+      <div class="stat-label">Apps Generated</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num" data-target="28">0</div>
+      <div class="stat-label">Avg Gen Time (s)</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num" data-target="99.98">0</div>
+      <div class="stat-label">Uptime SLA (%)</div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── TEMPLATES SECTION ─── -->
+<section class="section" id="templates">
+  <div style="text-align: center; margin-bottom: 60px;">
+    <div class="section-tag" style="justify-content: center;">Start Instantly</div>
+    <h2 class="section-title">Pre-built <span class="gradient-text">Architectures</span></h2>
+    <p class="section-sub" style="margin: 0 auto;">Don't start from scratch. Use one of our AI-optimized templates as a foundation for your prompt.</p>
+  </div>
+  
+  <div class="template-filters" id="templateFilters">
+    <button class="filter-btn active" onclick="filterTemplates('all')">All</button>
+    <button class="filter-btn" onclick="filterTemplates('saas')">SaaS</button>
+    <button class="filter-btn" onclick="filterTemplates('ai')">AI</button>
+    <button class="filter-btn" onclick="filterTemplates('ecommerce')">E-Commerce</button>
+  </div>
+  
+  <div class="masonry-grid" id="templateGrid">
+    <div class="template-card" data-category="saas">
+      <div class="template-preview">
+        <!-- CSS Graphic Mockup -->
+        <div style="width: 80%; height: 80%; background: #0a0a1a; border-radius: 6px; border: 1px solid rgba(255,255,255,0.1); display: flex;">
+          <div style="width: 25%; border-right: 1px solid rgba(255,255,255,0.1); padding: 10px;">
+            <div style="height: 6px; background: rgba(255,255,255,0.1); margin-bottom: 8px; border-radius: 3px;"></div>
+            <div style="height: 6px; background: rgba(255,255,255,0.1); margin-bottom: 8px; border-radius: 3px;"></div>
+          </div>
+          <div style="flex: 1; padding: 10px;">
+            <div style="height: 40px; background: rgba(124,58,237,0.2); border-radius: 4px; margin-bottom: 10px;"></div>
+            <div style="display: flex; gap: 6px;">
+              <div style="flex: 1; height: 30px; background: rgba(255,255,255,0.05); border-radius: 4px;"></div>
+              <div style="flex: 1; height: 30px; background: rgba(255,255,255,0.05); border-radius: 4px;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="template-title">B2B SaaS Dashboard</div>
+      <div class="template-tags">
+        <span class="template-tag">Next.js</span>
+        <span class="template-tag">Prisma</span>
+        <span class="template-tag">Stripe</span>
+      </div>
+      <div class="template-footer">
+        <span style="font-size: 12px; color: var(--text-muted);">★ 4.9 (2k+ uses)</span>
+        <button class="template-btn" onclick="useTemplate('SaaS')">Use Template</button>
+      </div>
+    </div>
+    
+    <div class="template-card" data-category="ai">
+      <div class="template-preview">
+        <div style="width: 80%; height: 80%; background: #0a0a1a; border-radius: 6px; border: 1px solid rgba(255,255,255,0.1); display: flex; flex-direction: column; padding: 10px;">
+           <div style="flex: 1;"></div>
+           <div style="height: 20px; background: rgba(124,58,237,0.2); border-radius: 4px; width: 60%; align-self: flex-start; margin-bottom: 6px;"></div>
+           <div style="height: 20px; background: rgba(255,255,255,0.1); border-radius: 4px; width: 50%; align-self: flex-end; margin-bottom: 10px;"></div>
+           <div style="height: 12px; background: rgba(255,255,255,0.05); border-radius: 6px; border: 1px solid rgba(255,255,255,0.1);"></div>
+        </div>
+      </div>
+      <div class="template-title">AI Chatbot Platform</div>
+      <div class="template-tags">
+        <span class="template-tag">OpenAI API</span>
+        <span class="template-tag">Vercel AI SDK</span>
+      </div>
+      <div class="template-footer">
+        <span style="font-size: 12px; color: var(--text-muted);">★ 4.8 (1.5k+ uses)</span>
+        <button class="template-btn" onclick="useTemplate('AI')">Use Template</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── HOW IT WORKS ─── -->
+<section class="section" style="background: rgba(255,255,255,0.02); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);">
+  <div style="text-align: center; margin-bottom: 60px;">
+    <div class="section-tag" style="justify-content: center;">Workflow</div>
+    <h2 class="section-title">How Forge <span class="gradient-text">Works</span></h2>
+  </div>
+  
+  <div class="steps-container">
+    <div class="step-connector"><div class="step-connector-fill" id="howFill"></div></div>
+    <div class="how-step active" id="how1">
+      <div class="how-icon-wrap">💬</div>
+      <div class="how-title">1. Describe</div>
+      <div class="how-desc">Type what you want to build in plain English.</div>
+    </div>
+    <div class="how-step" id="how2">
+      <div class="how-icon-wrap">⚡</div>
+      <div class="how-title">2. Generate</div>
+      <div class="how-desc">AI writes the code, sets up DB, and configures routes.</div>
+    </div>
+    <div class="how-step" id="how3">
+      <div class="how-icon-wrap">🚀</div>
+      <div class="how-title">3. Deploy</div>
+      <div class="how-desc">One click push to global edge network.</div>
+    </div>
+  </div>
+</section>
+<!-- ─── GENERATOR UI ─── -->
+<section class="section" id="generator">
+  <div style="margin-bottom: 48px;">
+    <div class="section-tag">AI Generator</div>
+    <h2 class="section-title">Watch it build <span class="gradient-text">in real-time</span></h2>
+    <p class="section-sub">Every component, route, and database schema — generated and explained as it's created.</p>
+  </div>
+
+  <div class="generator-grid">
+    <div class="glass">
+      <div class="card-header">
+        <div class="card-icon">⚡</div>
+        <div>
+          <div class="card-title">Generation Pipeline</div>
+          <div class="card-sub" id="pipeSub">SaaS Dashboard — Next.js</div>
+        </div>
+        <div style="margin-left: auto;">
+          <span class="status-badge" id="pipeStatus"><span class="status-badge-dot"></span>Idle</span>
+        </div>
+      </div>
+
+      <div class="pipeline-area">
+        <div class="pipeline-prompt" id="pipePromptText">"Awaiting prompt..."</div>
+        <div class="steps" id="pipeSteps">
+          <!-- Steps injected via JS -->
+          <div class="step pending" id="step1"><div class="step-dot">1</div><div class="step-content"><div class="step-name">Prompt Analysis</div><div class="step-desc">Identifying features & architecture</div><div class="step-bar"><div class="step-fill"></div></div></div></div>
+          <div class="step pending" id="step2"><div class="step-dot">2</div><div class="step-content"><div class="step-name">Project Structure</div><div class="step-desc">Routing & files</div><div class="step-bar"><div class="step-fill"></div></div></div></div>
+          <div class="step pending" id="step3"><div class="step-dot">3</div><div class="step-content"><div class="step-name">UI Components</div><div class="step-desc">Dashboard, Charts, Table</div><div class="step-bar"><div class="step-fill"></div></div></div></div>
+          <div class="step pending" id="step4"><div class="step-dot">4</div><div class="step-content"><div class="step-name">API & Logic</div><div class="step-desc">REST endpoints</div><div class="step-bar"><div class="step-fill"></div></div></div></div>
+          <div class="step pending" id="step5"><div class="step-dot">5</div><div class="step-content"><div class="step-name">Database Schema</div><div class="step-desc">Prisma & Models</div><div class="step-bar"><div class="step-fill"></div></div></div></div>
+          <div class="step pending" id="step6"><div class="step-dot">6</div><div class="step-content"><div class="step-name">Auth & Deploy</div><div class="step-desc">Configuring production</div><div class="step-bar"><div class="step-fill"></div></div></div></div>
+        </div>
+      </div>
+
+      <div class="progress-row">
+        <div style="width: 100%;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <span style="font-size: 13px; font-weight: 600;">Overall Progress</span>
+            <span style="font-size: 14px; font-weight: 700; color: var(--accent);" id="mainProgressText">0%</span>
+          </div>
+          <div class="main-progress"><div class="main-fill" id="mainProgressBar"></div></div>
+          <div style="font-size: 12px; color: var(--text-muted); margin-top: 8px;" id="mainProgressTime">Est. 28 seconds remaining</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings Panel -->
+    <div class="glass">
+      <div class="card-header">
+        <div class="card-icon">⚙️</div>
+        <div><div class="card-title">Configuration</div><div class="card-sub">Customize stack</div></div>
+      </div>
+      <div class="settings-panel">
+        <div class="setting-group">
+          <div class="setting-label">AI Model</div>
+          <div class="model-grid">
+            <div class="model-card selected" onclick="setModel(this, 'gpt4o')" title="OpenAI's most capable model. Best for complex logic."><div class="model-name">GPT-4o</div><div class="model-sub">Best quality</div></div>
+            <div class="model-card" onclick="setModel(this, 'claude')" title="Anthropic's fastest model. Excellent at UI."><div class="model-name">Claude 3.5</div><div class="model-sub">Fastest UI</div></div>
+          </div>
+        </div>
+        <div style="height: 1px; background: var(--border); margin: 20px 0;"></div>
+        <div class="setting-group">
+          <div class="setting-label">Database</div>
+          <select class="setting-select" id="dbSelect" onchange="updateSub()">
+            <option value="pg">PostgreSQL + Prisma</option>
+            <option value="mongo">MongoDB</option>
+            <option value="supa">Supabase</option>
+          </select>
+        </div>
+        <div class="setting-group">
+          <div class="setting-label">Features</div>
+          <div class="toggle-row"><div class="toggle-info">🔐 <span class="toggle-text">Authentication</span></div><button class="toggle on" onclick="this.classList.toggle('on'); updateState('auth')"></button></div>
+          <div class="toggle-row"><div class="toggle-info">💳 <span class="toggle-text">Stripe</span></div><button class="toggle on" onclick="this.classList.toggle('on'); updateState('stripe')"></button></div>
+          <div class="toggle-row"><div class="toggle-info">📧 <span class="toggle-text">Email</span></div><button class="toggle" onclick="this.classList.toggle('on'); updateState('email')"></button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── APP PREVIEW & CODE & CHAT ─── -->
+<section class="section" id="preview">
+  <div style="margin-bottom: 48px;">
+    <div class="section-tag">Live Preview</div>
+    <h2 class="section-title">Your app, <span class="gradient-text">instantly rendered</span></h2>
+  </div>
+
+  <div class="browser-mockup" id="browserMockup">
+    <div class="browser-bar">
+      <div class="browser-dots"><div class="dot dot-red"></div><div class="dot dot-yellow"></div><div class="dot dot-green"></div></div>
+      <div class="browser-url" id="browserUrl">https://saas-dash-x8k2.forge.app/dashboard</div>
+      <div style="margin-left: auto; display: flex; gap: 8px; cursor: pointer;">
+        <span onclick="resizePreview('desktop')">💻</span><span onclick="resizePreview('mobile')" style="opacity: 0.5;">📱</span>
+        <span onclick="refreshPreview()" style="margin-left: 8px;">⟳</span>
+      </div>
+    </div>
+    
+    <div class="app-preview" id="appPreviewPane">
+      <div class="app-sidebar">
+        <div style="font-weight: 700; color: white; margin-bottom: 24px; padding: 0 12px; display: flex; align-items: center; gap: 8px;"><div style="color:var(--accent);">◈</div> Analytica</div>
+        <div class="nav-item active" onclick="switchView('dashboard', this)">◉ Dashboard</div>
+        <div class="nav-item" onclick="switchView('analytics', this)">📊 Analytics</div>
+        <div class="nav-item" onclick="switchView('users', this)">👥 Users</div>
+        <div class="nav-item" onclick="switchView('billing', this)">💳 Billing</div>
+      </div>
+      <div class="app-main" id="appMainContent">
+        <!-- Injected via JS -->
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── CODE EDITOR ─── -->
+<section class="section" id="code">
+  <div style="margin-bottom: 48px;">
+    <div class="section-tag">Code Editor</div>
+    <h2 class="section-title">Full access to <span class="gradient-text">every line</span></h2>
+  </div>
+
+  <div class="code-grid">
+    <div class="file-tree">
+      <div style="padding: 0 16px; font-size: 11px; font-weight: 700; color: var(--text-muted); margin-bottom: 8px;">EXPLORER</div>
+      <div class="file-item folder">▾ src/</div>
+      <div class="file-item folder indent1">▾ app/</div>
+      <div class="file-item indent2 active" onclick="switchCode('page.tsx', this)">📄 page.tsx</div>
+      <div class="file-item indent2" onclick="switchCode('layout.tsx', this)">📄 layout.tsx</div>
+      <div class="file-item folder indent1">▾ components/</div>
+      <div class="file-item indent2" onclick="switchCode('Dashboard.tsx', this)">📄 Dashboard.tsx</div>
+    </div>
+    <div class="code-editor">
+      <div class="editor-tabs">
+        <div class="editor-tab active">page.tsx <span style="font-size:10px; margin-left:6px; opacity:0.5;">×</span></div>
+        <div style="margin-left:auto; padding: 8px 16px; cursor: pointer; color: var(--text-muted);" onclick="copyCode()">📋 Copy</div>
+      </div>
+      <div class="code-content" id="codeContent">
+        <!-- Injected via JS -->
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── AI CHAT ─── -->
+<section class="section" id="chat">
+  <div style="margin-bottom: 48px;">
+    <div class="section-tag">AI Assistant</div>
+    <h2 class="section-title">Your intelligent <span class="gradient-text">dev partner</span></h2>
+  </div>
+
+  <div class="chat-layout">
+    <div class="chat-window">
+      <div class="chat-header">
+        <div style="display: flex; gap: 12px; align-items: center;">
+          <div style="width: 36px; height: 36px; border-radius: 8px; background: rgba(124,58,237,0.2); display: flex; align-items: center; justify-content: center; color: var(--accent);">⬡</div>
+          <div><div style="font-weight: 600; font-size: 14px;">Forge AI</div><div style="font-size: 12px; color: var(--success);">Online</div></div>
+        </div>
+      </div>
+      <div class="chat-messages" id="chatMessages">
+        <div class="msg">
+          <div class="msg-avatar ai-msg">⬡</div>
+          <div class="msg-body">
+            <div class="msg-bubble ai">I've generated your SaaS dashboard! What would you like to modify?</div>
+          </div>
+        </div>
+      </div>
+      <div class="chat-input-area">
+        <div class="chat-input-box">
+          <input type="text" class="chat-input" id="chatInput" placeholder="Ask Forge AI to modify..." onkeypress="handleChatEnter(event)">
+          <button style="background: var(--accent); border: none; width: 28px; height: 28px; border-radius: 6px; color: white; cursor: pointer; display: flex; align-items: center; justify-content: center;" onclick="sendChatMessage()">↑</button>
+        </div>
+      </div>
+    </div>
+    
+    <div class="glass" style="padding: 24px; display: flex; flex-direction: column; gap: 24px;">
+      <div>
+        <div style="font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 12px; text-transform: uppercase;">Quick Actions</div>
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          <button style="padding: 10px; background: rgba(255,255,255,0.05); border: 1px solid var(--border); border-radius: 8px; color: white; text-align: left; cursor: pointer; transition: 0.2s;" onclick="quickAction('Add a dark mode toggle')">🎨 Add dark mode toggle</button>
+          <button style="padding: 10px; background: rgba(255,255,255,0.05); border: 1px solid var(--border); border-radius: 8px; color: white; text-align: left; cursor: pointer; transition: 0.2s;" onclick="quickAction('Add Stripe billing')">💳 Add Stripe billing</button>
+        </div>
+      </div>
+      <div style="margin-top: auto;">
+        <div style="font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 8px;">Context Usage</div>
+        <div style="width: 100%; height: 6px; background: rgba(255,255,255,0.1); border-radius: 3px; overflow: hidden;">
+          <div id="ctxBar" style="height: 100%; background: var(--accent); width: 20%; transition: 0.3s;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<!-- ─── DEPLOY SECTION ─── -->
+<section class="section" id="deploy">
+  <div style="margin-bottom: 48px; text-align: center;">
+    <div class="section-tag" style="justify-content: center;">Deployment</div>
+    <h2 class="section-title">From prompt to <span class="gradient-text">production</span></h2>
+  </div>
+
+  <div class="glass" style="padding: 40px; margin-bottom: 24px;">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 32px;">
+      <div>
+        <div style="font-weight: 700; font-size: 18px; margin-bottom: 4px;">Production Environment</div>
+        <a href="#" style="color: var(--accent); text-decoration: none; font-size: 14px;" id="deployUrlDisplay">saas-dash-x8k2.forge.app ⧉</a>
+      </div>
+      <span class="status-badge live"><span class="status-badge-dot"></span>Live</span>
+    </div>
+    
+    <div style="display: flex; justify-content: space-between; align-items: center; position: relative;">
+      <div style="position: absolute; top: 50%; left: 40px; right: 40px; height: 2px; background: rgba(255,255,255,0.1); z-index: 1;">
+        <div id="deployFill" style="height: 100%; width: 0%; background: var(--success); transition: 1s linear;"></div>
+      </div>
+      <div style="z-index: 2; background: var(--bg-surface); padding: 10px; border-radius: 50%; border: 2px solid var(--success); color: var(--success);">✓</div>
+      <div style="z-index: 2; background: var(--bg-surface); padding: 10px; border-radius: 50%; border: 2px solid var(--success); color: var(--success);">✓</div>
+      <div style="z-index: 2; background: var(--bg-surface); padding: 10px; border-radius: 50%; border: 2px solid var(--success); color: var(--success);">✓</div>
+      <div style="z-index: 2; background: var(--bg-surface); padding: 10px; border-radius: 50%; border: 2px solid var(--border); color: var(--text-muted);" id="deployFinalDot">◯</div>
+    </div>
+    <div style="display: flex; justify-content: space-between; margin-top: 12px; font-size: 12px; font-weight: 600; color: var(--text-muted);">
+      <span>Build</span><span>Test</span><span>Deploy</span><span>Live</span>
+    </div>
+  </div>
+  
+  <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px;">
+    <div class="glass" style="padding: 24px; text-align: center;">
+      <div style="font-size: 32px; font-weight: 800; margin-bottom: 8px;" class="stat-num" data-target="48">0</div>
+      <div style="font-size: 13px; color: var(--text-muted);">Build Time (s)</div>
+    </div>
+    <div class="glass" style="padding: 24px; text-align: center;">
+      <div style="font-size: 32px; font-weight: 800; margin-bottom: 8px;" class="stat-num" data-target="42">0</div>
+      <div style="font-size: 13px; color: var(--text-muted);">Edge Nodes</div>
+    </div>
+    <div class="glass" style="padding: 24px; text-align: center;">
+      <div style="font-size: 32px; font-weight: 800; margin-bottom: 8px; color: var(--success);">0.8s</div>
+      <div style="font-size: 13px; color: var(--text-muted);">Avg TTFB</div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── TESTIMONIALS ─── -->
+<section class="section" style="overflow: hidden;">
+  <div style="text-align: center; margin-bottom: 48px;">
+    <h2 class="section-title">Trusted by <span class="gradient-text">Developers</span></h2>
+  </div>
+  
+  <div style="display: flex; gap: 24px; animation: scroll 30s linear infinite; width: max-content;">
+    <!-- Double set for infinite scroll effect -->
+    <div class="glass" style="padding: 24px; width: 350px;">
+      <div style="color: #f59e0b; margin-bottom: 12px;">★★★★★</div>
+      <p style="font-size: 14px; line-height: 1.6; margin-bottom: 20px;">"Forge generated a complete Next.js dashboard with Stripe and NextAuth in literally 20 seconds. It saved me 2 weeks of boilerplate."</p>
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <div style="width: 40px; height: 40px; border-radius: 50%; background: #38bdf8;"></div>
+        <div><div style="font-weight: 600; font-size: 14px;">Sarah J.</div><div style="font-size: 12px; color: var(--text-muted);">Lead Engineer</div></div>
+      </div>
+    </div>
+    <div class="glass" style="padding: 24px; width: 350px;">
+      <div style="color: #f59e0b; margin-bottom: 12px;">★★★★★</div>
+      <p style="font-size: 14px; line-height: 1.6; margin-bottom: 20px;">"The chat feature is insane. I just said 'make it dark mode and change the charts to line graphs' and it pushed the commit instantly."</p>
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <div style="width: 40px; height: 40px; border-radius: 50%; background: #c084fc;"></div>
+        <div><div style="font-weight: 600; font-size: 14px;">Mike T.</div><div style="font-size: 12px; color: var(--text-muted);">Indie Hacker</div></div>
+      </div>
+    </div>
+    <div class="glass" style="padding: 24px; width: 350px;">
+      <div style="color: #f59e0b; margin-bottom: 12px;">★★★★★</div>
+      <p style="font-size: 14px; line-height: 1.6; margin-bottom: 20px;">"We use Forge to prototype all our client projects. The Prisma schema generation alone is worth its weight in gold."</p>
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <div style="width: 40px; height: 40px; border-radius: 50%; background: #10b981;"></div>
+        <div><div style="font-weight: 600; font-size: 14px;">Elena R.</div><div style="font-size: 12px; color: var(--text-muted);">CTO @ Agency</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+<style>@keyframes scroll { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }</style>
+
+<!-- ─── PRICING ─── -->
+<section class="section" id="pricing">
+  <div style="text-align: center; margin-bottom: 48px;">
+    <h2 class="section-title">Simple <span class="gradient-text">Pricing</span></h2>
+    <div style="display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 24px;">
+      <span style="font-size: 14px; font-weight: 500;">Monthly</span>
+      <button class="toggle on" id="pricingToggle" onclick="this.classList.toggle('on'); togglePricing()"></button>
+      <span style="font-size: 14px; font-weight: 500;">Annual <span style="background: rgba(16,185,129,0.2); color: var(--success); padding: 2px 6px; border-radius: 4px; font-size: 11px; margin-left: 4px;">20% OFF</span></span>
+    </div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px;">
+    <div class="glass" style="padding: 32px;">
+      <div style="font-size: 20px; font-weight: 700; margin-bottom: 8px;">Starter</div>
+      <div style="font-size: 40px; font-weight: 800; margin-bottom: 8px;">$0</div>
+      <div style="font-size: 14px; color: var(--text-muted); margin-bottom: 24px;">Free forever</div>
+      <button class="btn-ghost" style="width: 100%; border: 1px solid var(--border); margin-bottom: 24px;" onclick="document.getElementById('promptBox').focus()">Get Started</button>
+      <ul style="list-style: none; display: flex; flex-direction: column; gap: 12px; font-size: 14px;">
+        <li><span style="color:var(--success); margin-right:8px;">✓</span> 5 generations/month</li>
+        <li><span style="color:var(--success); margin-right:8px;">✓</span> Basic templates</li>
+      </ul>
+    </div>
+    <div class="glass" style="padding: 32px; border-color: rgba(124,58,237,0.5); position: relative; overflow: hidden; box-shadow: 0 20px 40px rgba(124,58,237,0.15);">
+      <div style="position: absolute; top: 16px; right: 16px; background: rgba(124,58,237,0.2); color: #a78bfa; padding: 4px 10px; border-radius: 99px; font-size: 11px; font-weight: 700;">MOST POPULAR</div>
+      <div style="font-size: 20px; font-weight: 700; margin-bottom: 8px;">Pro</div>
+      <div style="font-size: 40px; font-weight: 800; margin-bottom: 8px; color: #a78bfa;" id="proPrice">$49</div>
+      <div style="font-size: 14px; color: var(--text-muted); margin-bottom: 24px;">per month, billed <span id="proPeriod">annually</span></div>
+      <button class="btn-primary" style="width: 100%; justify-content: center; margin-bottom: 24px;" onclick="showToast('success', 'Checkout', 'Redirecting to checkout...')">Start Pro Trial</button>
+      <ul style="list-style: none; display: flex; flex-direction: column; gap: 12px; font-size: 14px;">
+        <li><span style="color:var(--success); margin-right:8px;">✓</span> Unlimited generations</li>
+        <li><span style="color:var(--success); margin-right:8px;">✓</span> GPT-4o & Claude 3.5</li>
+        <li><span style="color:var(--success); margin-right:8px;">✓</span> Custom domains</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ─── FOOTER ─── -->
+<footer style="border-top: 1px solid var(--border); padding: 80px 24px 40px; background: rgba(0,0,0,0.3);">
+  <div style="max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 40px; margin-bottom: 60px;">
+    <div>
+      <div class="nav-logo" style="margin-bottom: 16px;"><div class="logo-icon">⬡</div> FORGE</div>
+      <p style="color: var(--text-muted); font-size: 14px; line-height: 1.6;">The most powerful AI app generator. Build production-ready applications in seconds, not months.</p>
+    </div>
+    <div><div style="font-weight: 600; margin-bottom: 16px;">Product</div><ul style="list-style:none; display:flex; flex-direction:column; gap:12px; font-size:14px; color:var(--text-muted);"><li>Templates</li><li>Pricing</li></ul></div>
+    <div><div style="font-weight: 600; margin-bottom: 16px;">Resources</div><ul style="list-style:none; display:flex; flex-direction:column; gap:12px; font-size:14px; color:var(--text-muted);"><li>Docs</li><li>Blog</li></ul></div>
+    <div><div style="font-weight: 600; margin-bottom: 16px;">Company</div><ul style="list-style:none; display:flex; flex-direction:column; gap:12px; font-size:14px; color:var(--text-muted);"><li>About</li><li>Privacy</li></ul></div>
+  </div>
+  <div style="max-width: 1200px; margin: 0 auto; border-top: 1px solid var(--border); padding-top: 24px; display: flex; justify-content: space-between; font-size: 13px; color: var(--text-dim);">
+    <div>© 2026 Forge Technologies. All rights reserved.</div>
+    <div>Press ? for shortcuts</div>
+  </div>
+</footer>
+
+<!-- ─── MODALS & TOASTS ─── -->
+<div class="palette-overlay" id="cmdPalette" onclick="if(event.target===this) this.classList.remove('active')">
+  <div class="palette-box">
+    <input type="text" class="palette-input" id="cmdInput" placeholder="Search commands..." autofocus>
+    <div class="palette-results">
+      <div class="palette-item" onclick="document.getElementById('promptBox').focus(); document.getElementById('cmdPalette').classList.remove('active');"><span style="font-size:18px;">✨</span> Generate New App <span class="palette-kbd">Ctrl+G</span></div>
+      <div class="palette-item" onclick="window.scrollTo(0, document.getElementById('chat').offsetTop); document.getElementById('cmdPalette').classList.remove('active');"><span style="font-size:18px;">💬</span> Open AI Chat <span class="palette-kbd">Ctrl+K</span></div>
+      <div class="palette-item" onclick="document.getElementById('authModal').classList.add('active'); document.getElementById('cmdPalette').classList.remove('active');"><span style="font-size:18px;">🔐</span> Sign In</div>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+<script>
+// ─── STATE MANAGEMENT ───
+window.AppState = {
+  user: null,
+  selectedFramework: 'next',
+  selectedModel: 'gpt4o',
+  generationState: 'idle', // idle, running, complete
+  toggles: { auth: true, stripe: true, email: false },
+  pricing: 'annual'
+};
+
+// Load saved state
+try {
+  const saved = localStorage.getItem('forgeState');
+  if (saved) {
+    const parsed = JSON.parse(saved);
+    AppState.selectedFramework = parsed.selectedFramework || 'next';
+    AppState.selectedModel = parsed.selectedModel || 'gpt4o';
+    AppState.toggles = parsed.toggles || AppState.toggles;
+  }
+} catch (e) {}
+
+function saveState() {
+  localStorage.setItem('forgeState', JSON.stringify({
+    selectedFramework: AppState.selectedFramework,
+    selectedModel: AppState.selectedModel,
+    toggles: AppState.toggles
+  }));
+}
+
+// ─── UTILITIES & UI ───
+// Custom Cursor
+document.addEventListener('mousemove', (e) => {
+  const cursor = document.getElementById('cursorGlow');
+  cursor.style.left = e.clientX + 'px';
+  cursor.style.top = e.clientY + 'px';
+  
+  // Parallax Orbs
+  const orbs = document.querySelectorAll('.orb');
+  const x = (e.clientX / window.innerWidth - 0.5) * 40;
+  const y = (e.clientY / window.innerHeight - 0.5) * 40;
+  orbs.forEach(orb => {
+    orb.style.transform = `translate(${-x}px, ${-y}px)`;
+  });
+});
+
+// Toast System
+function showToast(type, title, message) {
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  
+  let icon = '⚡', color = 'var(--accent)';
+  if (type === 'success') { icon = '✓'; color = 'var(--success)'; }
+  if (type === 'error') { icon = '✕'; color = 'var(--error)'; }
+  
+  toast.innerHTML = `
+    <div class="toast-icon" style="color: ${color}">${icon}</div>
+    <div style="flex:1;">
+      <div class="toast-title">${title}</div>
+      <div class="toast-sub">${message}</div>
+    </div>
+    <button style="background:none; border:none; color:var(--text-muted); cursor:pointer;" onclick="this.parentElement.remove()">×</button>
+    <div class="toast-progress" style="background: ${color};"></div>
+  `;
+  container.appendChild(toast);
+  
+  // Progress animation
+  const bar = toast.querySelector('.toast-progress');
+  bar.style.transition = 'width 4s linear';
+  
+  setTimeout(() => toast.classList.add('show'), 10);
+  setTimeout(() => { bar.style.width = '0%'; }, 50);
+  
+  setTimeout(() => {
+    toast.classList.remove('show');
+    setTimeout(() => toast.remove(), 300);
+  }, 4000);
+}
+
+// Scroll Observers (Navbar + Fade In + Counters)
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.style.opacity = '1';
+      entry.target.style.transform = 'translateY(0)';
+      
+      // Counters
+      if (entry.target.classList.contains('stat-num')) {
+        animateCounter(entry.target);
+        observer.unobserve(entry.target); // only animate once
+      }
+    }
+  });
+}, { threshold: 0.1, rootMargin: '0px 0px -50px 0px' });
+
+function animateCounter(el) {
+  const target = parseFloat(el.getAttribute('data-target'));
+  const duration = 2000; // ms
+  const start = performance.now();
+  
+  function update(time) {
+    const elapsed = time - start;
+    const progress = Math.min(elapsed / duration, 1);
+    // easeOutExpo
+    const ease = progress === 1 ? 1 : 1 - Math.pow(2, -10 * progress);
+    
+    let current = target * ease;
+    if (target > 1000) {
+      el.innerText = (current / 1000000).toFixed(1) + 'M+';
+    } else if (target % 1 !== 0) {
+      el.innerText = current.toFixed(2) + '%';
+    } else {
+      el.innerText = Math.floor(current);
+    }
+    
+    if (progress < 1) requestAnimationFrame(update);
+  }
+  requestAnimationFrame(update);
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  // Init observers
+  document.querySelectorAll('.animate-in, .section-title, .section-sub, .glass, .stat-num').forEach(el => {
+    if(!el.classList.contains('stat-num')) {
+      el.style.opacity = '0';
+      el.style.transform = 'translateY(20px)';
+      el.style.transition = 'all 0.6s cubic-bezier(0.2, 0.8, 0.2, 1)';
+    }
+    observer.observe(el);
+  });
+  
+  // Setup initial UI states
+  updateCharCount();
+  setupEditor();
+});
+
+window.addEventListener('scroll', () => {
+  const nav = document.getElementById('navbar');
+  if (window.scrollY > 20) nav.classList.add('scrolled');
+  else nav.classList.remove('scrolled');
+});
+
+// ─── AUTH LOGIC ───
+function handleAuth(e) {
+  if (e && e.preventDefault) e.preventDefault();
+  let email = document.getElementById('authEmail').value;
+  if (!email) email = 'user@example.com';
+  showToast('success', 'Signed In', `Welcome back, ${email}!`);
+  document.getElementById('authModal').classList.remove('active');
+  // Update nav UI
+  document.querySelector('.nav-right').innerHTML = `<div style="width:36px; height:36px; border-radius:50%; background:linear-gradient(135deg,var(--accent),var(--accent-blue)); display:flex; align-items:center; justify-content:center; font-weight:600; font-size:14px; box-shadow:0 0 10px rgba(124,58,237,0.3);">AK</div>`;
+}
+
+function switchAuthTab(el) {
+  document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.querySelector('#authForm .btn-primary').innerText = el.innerText === 'Sign In' ? 'Continue' : 'Create Account';
+}
+
+function handleGoogleAuth() {
+  showToast('info', 'Google Auth', 'Authenticating via Google...');
+  setTimeout(() => {
+    document.getElementById('authEmail').value = 'user@google.com';
+    handleAuth({ preventDefault: () => {} });
+  }, 1000);
+}
+
+// ─── HERO & PROMPT ───
+function fillPrompt(template) {
+  const box = document.getElementById('promptBox');
+  const prompts = {
+    '⚡ SaaS Dashboard': 'Build a SaaS analytics dashboard with user authentication, real-time data charts, team management, and Stripe subscription billing. Make it a dark-mode Next.js app.',
+    '🛒 E-Commerce': 'Build a modern e-commerce storefront with product catalog, shopping cart, checkout flow, Stripe payments, and order management.',
+    '💬 AI Chatbot': 'Build an AI chatbot platform with streaming responses, conversation history, multiple AI models, and user authentication.'
+  };
+  box.value = prompts[template] || template;
+  updateCharCount();
+  
+  // Small animation
+  box.style.transform = 'scale(0.98)';
+  setTimeout(() => box.style.transform = 'scale(1)', 150);
+}
+
+function updateCharCount() {
+  const box = document.getElementById('promptBox');
+  const count = document.getElementById('charCount');
+  const len = box.value.length;
+  count.innerText = `${len}/500`;
+  
+  if (len === 500) count.className = 'char-count error';
+  else if (len > 450) count.className = 'char-count warning';
+  else count.className = 'char-count';
+  
+  // Easter egg
+  if (box.value.toLowerCase() === 'forge') {
+    showToast('success', 'Easter Egg Found! 🎉', '50 free generations added to your account.');
+    box.value = '';
+  }
+}
+
+function setFramework(el, id) {
+  document.querySelectorAll('#frameworkRow .fw-pill').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  AppState.selectedFramework = id;
+  saveState();
+}
+// ─── GENERATOR PIPELINE ───
+function startGeneration() {
+  const prompt = document.getElementById('promptBox').value;
+  if (!prompt.trim()) {
+    showToast('error', 'Empty Prompt', 'Please describe your app idea first.');
+    document.getElementById('promptBox').focus();
+    return;
+  }
+  
+  const btn = document.getElementById('generateBtn');
+  btn.innerHTML = `<div class="mini-spinner"></div> Building...`;
+  btn.disabled = true;
+  
+  document.getElementById('pipePromptText').innerText = `"${prompt}"`;
+  document.getElementById('pipeStatus').innerHTML = `<span class="status-badge-dot"></span>Running`;
+  document.getElementById('pipeStatus').className = 'status-badge live';
+  
+  showToast('info', 'Generation Started!', 'Building your app — estimated 28 seconds');
+  
+  // Scroll to generator
+  document.getElementById('generator').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  
+  let currentStep = 1;
+  AppState.generationProgress = 0;
+  
+  // Progress Bar Anim
+  const progressInterval = setInterval(() => {
+    AppState.generationProgress += (100 - AppState.generationProgress) * 0.05; // Ease out
+    document.getElementById('mainProgressBar').style.width = `${AppState.generationProgress}%`;
+    document.getElementById('mainProgressText').innerText = `${Math.floor(AppState.generationProgress)}%`;
+    
+    const timeRemaining = Math.max(0, Math.floor(28 - (AppState.generationProgress / 100 * 28)));
+    document.getElementById('mainProgressTime').innerText = `Est. ${timeRemaining} seconds remaining`;
+    
+    if (AppState.generationProgress >= 99) clearInterval(progressInterval);
+  }, 200);
+
+  // Step sequencer
+  const stepDelays = [0, 2000, 5000, 9000, 13000, 17000, 22000];
+  
+  for (let i = 1; i <= 6; i++) {
+    setTimeout(() => {
+      // Mark previous done
+      if (i > 1) {
+        const prev = document.getElementById(`step${i-1}`);
+        prev.className = 'step done';
+        prev.querySelector('.step-dot').innerHTML = '✓';
+        prev.querySelector('.step-fill').style.width = '100%';
+      }
+      
+      // Set current active
+      if (i <= 6) {
+        const curr = document.getElementById(`step${i}`);
+        curr.className = 'step active';
+        curr.querySelector('.step-dot').innerHTML = '⟳';
+        setTimeout(() => curr.querySelector('.step-fill').style.width = '90%', 100);
+      }
+      
+      // If final step completed
+      if (i === 6) {
+        setTimeout(() => {
+          clearInterval(progressInterval);
+          document.getElementById('mainProgressBar').style.width = `100%`;
+          document.getElementById('mainProgressText').innerText = `100%`;
+          document.getElementById('mainProgressTime').innerText = `Generation complete`;
+          
+          const final = document.getElementById(`step6`);
+          final.className = 'step done';
+          final.querySelector('.step-dot').innerHTML = '✓';
+          final.querySelector('.step-fill').style.width = '100%';
+          
+          document.getElementById('pipeStatus').innerHTML = `✓ Complete`;
+          document.getElementById('pipeStatus').className = 'status-badge';
+          
+          showToast('success', 'App Ready', 'Successfully deployed to staging environment.');
+          btn.innerHTML = `<span>✦</span> Generate App`;
+          btn.disabled = false;
+          
+          // Show how it works fill
+          document.getElementById('howFill').style.width = '100%';
+          setTimeout(() => document.getElementById('preview').scrollIntoView({ behavior: 'smooth' }), 1000);
+          
+        }, 3000); // Deploy takes a bit longer
+      }
+    }, stepDelays[i]);
+  }
+}
+
+function setModel(el, id) {
+  document.querySelectorAll('.model-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  AppState.selectedModel = id;
+  saveState();
+}
+
+// ─── LIVE PREVIEW MOCKUP ───
+const views = {
+  dashboard: `
+    <div class="metrics-grid">
+      <div class="metric-card-sm"><div style="font-size:12px; color:var(--text-muted);">Total Revenue</div><div class="metric-value-sm">$48.2K</div><div class="metric-change up">▲ +18.4%</div></div>
+      <div class="metric-card-sm"><div style="font-size:12px; color:var(--text-muted);">Active Users</div><div class="metric-value-sm">12,841</div><div class="metric-change up">▲ +6.2%</div></div>
+      <div class="metric-card-sm"><div style="font-size:12px; color:var(--text-muted);">Conversion</div><div class="metric-value-sm">3.24%</div><div class="metric-change down">▼ -0.8%</div></div>
+      <div class="metric-card-sm"><div style="font-size:12px; color:var(--text-muted);">Churn Rate</div><div class="metric-value-sm">1.02%</div><div class="metric-change up">▼ -0.3%</div></div>
+    </div>
+    <div style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05); border-radius: 12px; padding: 24px; height: 260px; display:flex; align-items:flex-end; gap:8px;">
+      ${Array(14).fill(0).map(() => `<div style="flex:1; background:rgba(124,58,237,0.5); border-radius:4px 4px 0 0; height:${Math.random()*80 + 20}%; transition:0.3s;" onmouseover="this.style.background='var(--accent)'" onmouseout="this.style.background='rgba(124,58,237,0.5)'"></div>`).join('')}
+    </div>`,
+  users: `
+    <div style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05); border-radius: 12px; overflow: hidden;">
+      ${Array(5).fill(0).map((_, i) => `
+        <div style="display:flex; align-items:center; justify-content:space-between; padding:16px; border-bottom:1px solid rgba(255,255,255,0.05);">
+          <div style="display:flex; align-items:center; gap:12px;">
+            <div style="width:32px; height:32px; border-radius:50%; background:rgba(255,255,255,0.1);"></div>
+            <div><div style="font-size:14px; font-weight:500;">User ${i+1}</div><div style="font-size:12px; color:var(--text-muted);">user${i+1}@example.com</div></div>
+          </div>
+          <div style="font-size:12px; padding:4px 8px; background:rgba(16,185,129,0.1); color:var(--success); border-radius:99px;">Active</div>
+        </div>`).join('')}
+    </div>`,
+  billing: `
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+      <div style="background: linear-gradient(135deg, rgba(124,58,237,0.2), transparent); border: 1px solid var(--accent); border-radius: 12px; padding: 24px;">
+        <div style="font-size:12px; color:var(--text-muted); margin-bottom:8px;">Current Plan</div>
+        <div style="font-size:24px; font-weight:700; margin-bottom:16px;">Pro <span style="font-size:14px; font-weight:400; color:var(--text-muted);">/ $49/mo</span></div>
+        <button style="width:100%; padding:8px; background:var(--accent); color:white; border:none; border-radius:6px;">Manage Subscription</button>
+      </div>
+      <div style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05); border-radius: 12px; padding: 24px;">
+        <div style="font-size:12px; color:var(--text-muted); margin-bottom:16px;">Recent Invoices</div>
+        <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:8px;"><span>Apr 1, 2026</span><span>$49.00</span></div>
+        <div style="display:flex; justify-content:space-between; font-size:13px;"><span>Mar 1, 2026</span><span>$49.00</span></div>
+      </div>
+    </div>`,
+  analytics: `<div style="display:flex; align-items:center; justify-content:center; height:100%; color:var(--text-muted);">Advanced Analytics View</div>`
+};
+
+function switchView(id, el) {
+  document.querySelectorAll('.app-sidebar .nav-item').forEach(i => i.classList.remove('active'));
+  if(el) el.classList.add('active');
+  const main = document.getElementById('appMainContent');
+  main.style.opacity = '0';
+  document.getElementById('browserUrl').innerText = `https://saas-dash-x8k2.forge.app/${id}`;
+  setTimeout(() => {
+    main.innerHTML = views[id] || views.dashboard;
+    main.style.opacity = '1';
+  }, 200);
+}
+
+function resizePreview(type) {
+  const mockup = document.getElementById('browserMockup');
+  mockup.style.transition = 'width 0.5s cubic-bezier(0.2, 0.8, 0.2, 1)';
+  if (type === 'mobile') {
+    mockup.style.width = '375px';
+    mockup.style.margin = '0 auto';
+    document.querySelector('.app-sidebar').style.display = 'none';
+  } else {
+    mockup.style.width = '100%';
+    document.querySelector('.app-sidebar').style.display = 'block';
+  }
+}
+
+function refreshPreview() {
+  const main = document.getElementById('appMainContent');
+  main.style.opacity = '0';
+  setTimeout(() => main.style.opacity = '1', 400);
+}
+
+// ─── CODE EDITOR ───
+const codeFiles = {
+  'page.tsx': `<span class="cm">// AI Generated — Forge v2.4.1 ✦</span>\n<span class="kw">import</span> <span class="var">React</span> <span class="kw">from</span> <span class="str">'react'</span>\n<span class="kw">import</span> { <span class="fn">Dashboard</span> } <span class="kw">from</span> <span class="str">'@/components'</span>\n\n<span class="kw">export default function</span> <span class="fn">Page</span>() {\n  <span class="kw">return</span> (\n    &lt;<span class="tag">main</span> <span class="attr">className</span>=<span class="str">"min-h-screen bg-[#06060f] text-white"</span>&gt;\n      &lt;<span class="tag">Dashboard</span> /&gt;\n    &lt;/<span class="tag">main</span>&gt;\n  )\n}`,
+  'layout.tsx': `<span class="kw">import</span> <span class="str">'./globals.css'</span>\n<span class="kw">import</span> { <span class="fn">Inter</span> } <span class="kw">from</span> <span class="str">'next/font/google'</span>\n\n<span class="kw">const</span> <span class="var">inter</span> = <span class="fn">Inter</span>({ <span class="attr">subsets</span>: [<span class="str">'latin'</span>] })\n\n<span class="kw">export default function</span> <span class="fn">RootLayout</span>({ <span class="var">children</span> }) {\n  <span class="kw">return</span> (\n    &lt;<span class="tag">html</span> <span class="attr">lang</span>=<span class="str">"en"</span>&gt;\n      &lt;<span class="tag">body</span> <span class="attr">className</span>={<span class="var">inter</span>.<span class="attr">className</span>}&gt;{<span class="var">children</span>}&lt;/<span class="tag">body</span>&gt;\n    &lt;/<span class="tag">html</span>&gt;\n  )\n}`,
+  'Dashboard.tsx': `<span class="kw">export function</span> <span class="fn">Dashboard</span>() {\n  <span class="kw">return</span> (\n    &lt;<span class="tag">div</span> <span class="attr">className</span>=<span class="str">"grid grid-cols-4 gap-4"</span>&gt;\n      <span class="cm">{/* Analytics rendered here */}</span>\n    &lt;/<span class="tag">div</span>&gt;\n  )\n}`
+};
+
+function setupEditor() {
+  switchCode('page.tsx', document.querySelector('.file-item.indent2.active'));
+}
+
+function switchCode(filename, el) {
+  document.querySelectorAll('.file-item:not(.folder)').forEach(i => i.classList.remove('active'));
+  if(el) el.classList.add('active');
+  
+  document.querySelector('.editor-tab').innerHTML = `${filename} <span style="font-size:10px; margin-left:6px; opacity:0.5;">×</span>`;
+  
+  const content = codeFiles[filename] || `// Content for ${filename}`;
+  const lines = content.split('\n');
+  let html = '';
+  lines.forEach((line, i) => {
+    const isHighlighted = (filename === 'page.tsx' && i > 3 && i < 8) ? 'highlighted' : '';
+    html += `<div class="code-line ${isHighlighted}"><span class="line-num">${i+1}</span><span class="line-code">${line}</span></div>`;
+  });
+  
+  document.getElementById('codeContent').innerHTML = html;
+}
+
+function copyCode() {
+  const content = document.getElementById('codeContent').innerText.replace(/^\d+/gm, '').trim();
+  navigator.clipboard.writeText(content).then(() => {
+    showToast('success', 'Copied!', 'Code snippet copied to clipboard');
+  }).catch(() => {
+    // Fallback
+    const textarea = document.createElement('textarea');
+    textarea.value = content;
+    document.body.appendChild(textarea);
+    textarea.select();
+    document.execCommand('copy');
+    document.body.removeChild(textarea);
+    showToast('success', 'Copied!', 'Code snippet copied to clipboard');
+  });
+}
+// ─── AI CHAT SYSTEM ───
+const aiResponses = {
+  'dark mode': 'Adding dark mode support with `next-themes` and updating the CSS variables to ensure perfect contrast.',
+  'stripe billing': 'Integrating Stripe checkout. I\'ve added a webhook handler in `api/webhooks/route.ts` and created the Subscription model in Prisma.',
+  'chart': 'Switching the bar chart to a Recharts line graph with smooth curves and a custom tooltip.',
+  'auth': 'Adding NextAuth.js with Google OAuth. You will need to add your GOOGLE_CLIENT_ID to the .env file.'
+};
+
+let ctxUsage = 20;
+
+function handleChatEnter(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendChatMessage();
+  }
+}
+
+function quickAction(text) {
+  document.getElementById('chatInput').value = text;
+  sendChatMessage();
+}
+
+function sendChatMessage() {
+  const input = document.getElementById('chatInput');
+  const text = input.value.trim();
+  if (!text) return;
+  
+  // Add user msg
+  const chatArea = document.getElementById('chatMessages');
+  chatArea.innerHTML += `
+    <div class="msg user">
+      <div class="msg-avatar user-msg">AK</div>
+      <div class="msg-body"><div class="msg-bubble user">${text}</div></div>
+    </div>`;
+    
+  input.value = '';
+  chatArea.scrollTop = chatArea.scrollHeight;
+  
+  // Typing indicator
+  const typingId = 'typing-' + Date.now();
+  chatArea.innerHTML += `
+    <div class="msg" id="${typingId}">
+      <div class="msg-avatar ai-msg">⬡</div>
+      <div class="msg-body"><div class="msg-bubble ai"><div class="mini-spinner" style="border-color:rgba(255,255,255,0.3); border-top-color:white;"></div></div></div>
+    </div>`;
+  chatArea.scrollTop = chatArea.scrollHeight;
+  
+  // Context bar
+  ctxUsage = Math.min(100, ctxUsage + 5);
+  document.getElementById('ctxBar').style.width = ctxUsage + '%';
+  if (ctxUsage > 80) showToast('warning', 'Context Limit', 'You are approaching your conversation context limit.');
+  
+  // AI Response
+  setTimeout(() => {
+    document.getElementById(typingId).remove();
+    
+    // Check scenarios
+    let reply = 'I have updated the application based on your request. Check the preview to see the changes!';
+    for (const [key, val] of Object.entries(aiResponses)) {
+      if (text.toLowerCase().includes(key)) reply = val;
+    }
+    
+    // Stream simulation
+    const msgId = 'msg-' + Date.now();
+    chatArea.innerHTML += `
+      <div class="msg">
+        <div class="msg-avatar ai-msg">⬡</div>
+        <div class="msg-body"><div class="msg-bubble ai" id="${msgId}"></div></div>
+      </div>`;
+      
+    const replyEl = document.getElementById(msgId);
+    let i = 0;
+    const stream = setInterval(() => {
+      replyEl.innerHTML += reply.charAt(i);
+      i++;
+      chatArea.scrollTop = chatArea.scrollHeight;
+      if (i >= reply.length) {
+        clearInterval(stream);
+        // If dark mode or auth, add fake snippet
+        if(reply.includes('next-themes')) {
+          replyEl.innerHTML += `<div style="margin-top:12px; padding:12px; background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.1); border-radius:8px; font-family:'JetBrains Mono',monospace; font-size:12px; color:#e2e8f0;">&lt;ThemeProvider attribute="class"&gt;<br/>  {children}<br/>&lt;/ThemeProvider&gt;</div>`;
+        }
+      }
+    }, 15);
+    
+  }, 1200);
+}
+
+// ─── TEMPLATES ───
+function filterTemplates(cat) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+  
+  const cards = document.querySelectorAll('.template-card');
+  cards.forEach(c => {
+    c.style.transform = 'scale(0.95)';
+    c.style.opacity = '0';
+    setTimeout(() => {
+      if (cat === 'all' || c.getAttribute('data-category') === cat) {
+        c.style.display = 'flex';
+        setTimeout(() => { c.style.transform = 'scale(1)'; c.style.opacity = '1'; }, 50);
+      } else {
+        c.style.display = 'none';
+      }
+    }, 200);
+  });
+}
+
+function useTemplate(name) {
+  fillPrompt(`⚡ ${name} Dashboard`);
+  document.getElementById('hero').scrollIntoView({ behavior: 'smooth' });
+}
+
+// ─── PRICING ───
+function togglePricing() {
+  const isAnnual = document.getElementById('pricingToggle').classList.contains('on');
+  AppState.pricing = isAnnual ? 'annual' : 'monthly';
+  document.getElementById('proPrice').innerText = isAnnual ? '$49' : '$59';
+  document.getElementById('proPeriod').innerText = isAnnual ? 'annually' : 'monthly';
+  saveState();
+}
+
+// ─── COMMAND PALETTE & SHORTCUTS ───
+document.addEventListener('keydown', (e) => {
+  // Command Palette (Ctrl+P or Cmd+P)
+  if ((e.ctrlKey || e.metaKey) && e.key === 'p') {
+    e.preventDefault();
+    const p = document.getElementById('cmdPalette');
+    p.classList.toggle('active');
+    if (p.classList.contains('active')) document.getElementById('cmdInput').focus();
+  }
+  
+  // Close Modals (Escape)
+  if (e.key === 'Escape') {
+    document.getElementById('cmdPalette').classList.remove('active');
+    document.getElementById('authModal').classList.remove('active');
+  }
+  
+  // Focus Chat (Ctrl+K)
+  if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+    e.preventDefault();
+    document.getElementById('chatInput').focus();
+    document.getElementById('chat').scrollIntoView({ behavior: 'smooth' });
+  }
+  
+  // Generate (Ctrl+G)
+  if ((e.ctrlKey || e.metaKey) && e.key === 'g') {
+    e.preventDefault();
+    startGeneration();
+  }
+});
+</script>
+</body>
+</html>
